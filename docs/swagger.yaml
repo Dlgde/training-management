@@ -1,0 +1,399 @@
+basePath: /api/v1
+definitions:
+  handlers.CheckInRequest:
+    properties:
+      remark:
+        type: string
+      schedule_id:
+        type: integer
+      status:
+        type: string
+      student_id:
+        type: integer
+    required:
+    - schedule_id
+    - status
+    - student_id
+    type: object
+  handlers.LoginRequest:
+    properties:
+      password:
+        type: string
+      username:
+        type: string
+    required:
+    - password
+    - username
+    type: object
+  handlers.LoginResponse:
+    properties:
+      token:
+        type: string
+      user:
+        $ref: '#/definitions/handlers.UserResponse'
+    type: object
+  handlers.UserResponse:
+    properties:
+      id:
+        type: integer
+      institution_id:
+        type: integer
+      name:
+        type: string
+      role:
+        type: string
+      username:
+        type: string
+    type: object
+  models.Course:
+    properties:
+      active:
+        type: boolean
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: integer
+      institution:
+        $ref: '#/definitions/models.Institution'
+      institution_id:
+        type: integer
+      name:
+        type: string
+      type:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  models.Institution:
+    properties:
+      active:
+        type: boolean
+      address:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      phone:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  models.Student:
+    properties:
+      active:
+        type: boolean
+      birthday:
+        type: string
+      created_at:
+        type: string
+      gender:
+        type: string
+      id:
+        type: integer
+      institution:
+        $ref: '#/definitions/models.Institution'
+      institution_id:
+        type: integer
+      name:
+        type: string
+      parent:
+        $ref: '#/definitions/models.User'
+      parent_id:
+        type: integer
+      updated_at:
+        type: string
+    type: object
+  models.User:
+    properties:
+      active:
+        type: boolean
+      created_at:
+        type: string
+      id:
+        type: integer
+      institution:
+        $ref: '#/definitions/models.Institution'
+      institution_id:
+        type: integer
+      name:
+        type: string
+      phone:
+        type: string
+      role:
+        $ref: '#/definitions/models.UserRole'
+      updated_at:
+        type: string
+      username:
+        type: string
+    type: object
+  models.UserRole:
+    enum:
+    - super_admin
+    - admin
+    - teacher
+    - parent
+    type: string
+    x-enum-varnames:
+    - RoleSuperAdmin
+    - RoleAdmin
+    - RoleTeacher
+    - RoleParent
+host: localhost:8080
+info:
+  contact:
+    email: support@example.com
+    name: API Support
+  description: |-
+    培训机构课程记录管理系统的 RESTful API 文档
+    支持课程管理、学员管理、签到销课、请假审批等功能
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+  title: 培训机构课程记录管理系统 API
+  version: "1.0"
+paths:
+  /attendances/check-in:
+    post:
+      consumes:
+      - application/json
+      description: 学员签到，正常签到和迟到会自动销课
+      parameters:
+      - description: 签到信息
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.CheckInRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 签到成功
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: 请求参数错误
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: 未认证
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: 权限不足
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: 学员签到
+      tags:
+      - 签到管理
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      description: 用户登录获取 JWT Token
+      parameters:
+      - description: 登录信息
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 登录成功
+          schema:
+            $ref: '#/definitions/handlers.LoginResponse'
+        "400":
+          description: 请求参数错误
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: 用户名或密码错误
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: 用户登录
+      tags:
+      - 认证
+  /courses:
+    get:
+      consumes:
+      - application/json
+      description: 获取当前机构的所有课程
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 查询成功
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: 未认证
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: 获取课程列表
+      tags:
+      - 课程管理
+    post:
+      consumes:
+      - application/json
+      description: 创建新的课程
+      parameters:
+      - description: 课程信息
+        in: body
+        name: course
+        required: true
+        schema:
+          $ref: '#/definitions/models.Course'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 创建成功
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: 请求参数错误
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: 未认证
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: 权限不足
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: 创建课程
+      tags:
+      - 课程管理
+  /parent/students:
+    get:
+      consumes:
+      - application/json
+      description: 家长查看自己的孩子列表
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 查询成功
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: 未认证
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: 获取我的孩子列表
+      tags:
+      - 家长端
+  /students:
+    get:
+      consumes:
+      - application/json
+      description: 获取当前机构的所有学员
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 查询成功
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: 未认证
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: 获取学员列表
+      tags:
+      - 学员管理
+    post:
+      consumes:
+      - application/json
+      description: 创建新的学员
+      parameters:
+      - description: 学员信息
+        in: body
+        name: student
+        required: true
+        schema:
+          $ref: '#/definitions/models.Student'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 创建成功
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: 请求参数错误
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: 未认证
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: 权限不足
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: 创建学员
+      tags:
+      - 学员管理
+securityDefinitions:
+  BearerAuth:
+    description: 输入 "Bearer {token}" 进行认证
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
